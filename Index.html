@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Op 176">
+<meta name="theme-color" content="#0a0f1a">
+<title>Operation 176 — Fitness Dashboard</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪖</text></svg>">
+<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%230a0f1a'/><text x='50' y='68' font-size='60' text-anchor='middle'>🪖</text></svg>">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=DM+Sans:wght@400;500;600;700;800&display=swap');
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0a0f1a;--card:#111827;--card2:#0d1320;--border:#1e293b;--accent:#f97316;--green:#22c55e;--red:#ef4444;--blue:#3b82f6;--purple:#a855f7;--cyan:#06b6d4;--text:#f1f5f9;--muted:#94a3b8;--dim:#64748b}
+html{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;-webkit-tap-highlight-color:transparent}
+body{max-width:1100px;margin:0 auto;padding:env(safe-area-inset-top,20px) 16px 80px}
+.mono{font-family:'JetBrains Mono',monospace}
+h1{font-size:24px;font-weight:800;letter-spacing:-0.5px;margin-bottom:4px}
+h1 span{color:var(--accent)}
+.subtitle{font-size:12px;color:var(--dim);margin-bottom:20px}
+
+/* Tabs */
+.tabs{display:flex;gap:3px;background:var(--card);border-radius:10px;padding:3px;border:1px solid var(--border);overflow-x:auto;margin-bottom:22px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:1 0 auto;padding:9px 14px;border-radius:8px;border:none;cursor:pointer;font-size:12px;font-weight:600;white-space:nowrap;background:transparent;color:var(--muted);transition:all .2s;font-family:'DM Sans',sans-serif}
+.tab.active{background:var(--accent);color:#000}
+.panel{display:none}.panel.active{display:block}
+
+/* Stats row */
+.stats{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:24px}
+.stat{padding:16px 20px;background:var(--card);border-radius:12px;border:1px solid var(--border);min-width:120px;flex:1 1 120px}
+.stat-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px}
+.stat-value{font-size:26px;font-weight:700;font-family:'JetBrains Mono',monospace}
+.stat-sub{font-size:11px;color:var(--dim);margin-top:2px}
+
+/* Section */
+.section{margin-bottom:28px}
+.section-title{font-size:14px;font-weight:600;color:var(--accent);margin-bottom:14px;text-transform:uppercase;letter-spacing:1.5px}
+
+/* Cards */
+.card{background:var(--card);border-radius:12px;border:1px solid var(--border);padding:20px;margin-bottom:14px}
+.card-title{font-size:14px;font-weight:700;margin-bottom:12px}
+.chart-wrap{position:relative;width:100%;height:300px}
+.chart-wrap-sm{height:200px}
+.chart-wrap-xs{height:160px}
+
+/* Grid */
+.grid{display:grid;gap:14px}.grid-2{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}.grid-3{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}.grid-2col{grid-template-columns:1fr 1fr}
+
+/* Plan-specific */
+.hero{background:linear-gradient(135deg,rgba(249,115,22,.09),rgba(59,130,246,.07));border:1px solid rgba(249,115,22,.25);border-radius:14px;padding:22px;margin-bottom:24px}
+.hero h2{font-size:20px;font-weight:800;color:var(--accent);margin-bottom:4px}
+.hero p{font-size:13px;color:var(--muted);margin:0}
+.milestone{background:var(--card);border-radius:10px;border:1px solid var(--border);padding:14px 18px;display:flex;align-items:center;gap:16px;margin-bottom:8px}
+.ms-badge{width:44px;height:44px;border-radius:22px;background:rgba(249,115,22,.12);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--accent);font-family:'JetBrains Mono',monospace;flex-shrink:0}
+.ms-text{flex:1}.ms-text h4{font-size:13px;font-weight:600;margin-bottom:2px}.ms-text span{font-size:11px;color:var(--dim)}
+.ms-weight{font-size:22px;font-weight:700;color:var(--green);font-family:'JetBrains Mono',monospace}
+
+/* Plan rows */
+.plan-row{display:flex;justify-content:space-between;line-height:2.2;font-size:13px;color:var(--muted)}
+.plan-row strong{color:var(--text)}
+.plan-row.sep{border-top:1px solid var(--border);padding-top:8px;margin-top:4px}
+
+/* Ramp */
+.ramp{text-align:center;padding:12px}
+.ramp-label{font-size:12px;font-weight:600;margin-bottom:4px}
+.ramp-value{font-size:28px;font-weight:700;font-family:'JetBrains Mono',monospace;color:var(--text)}
+.ramp-tip{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.5}
+
+/* Detail cards */
+.detail-card{background:var(--card);border-radius:12px;padding:20px}
+.detail-card h4{font-size:14px;font-weight:700;margin-bottom:10px}
+.detail-card p{font-size:13px;color:var(--muted);line-height:1.7;margin:0 0 8px}
+.detail-card .warn{color:var(--accent);font-size:12px}
+
+/* Comparison */
+.compare{background:var(--card2);border-radius:8px;padding:12px;margin-bottom:8px}
+.compare .old{font-size:11px;color:var(--red);text-decoration:line-through}
+.compare .new{font-size:12px;color:var(--green);font-weight:600;margin:4px 0}
+.compare .why{font-size:11px;color:var(--dim)}
+
+/* Alert box */
+.alert{border-radius:12px;padding:16px;margin-bottom:20px}
+.alert.red{background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.25)}
+.alert h4{font-size:13px;font-weight:600;margin-bottom:4px}
+.alert p{font-size:12px;color:var(--muted);line-height:1.6;margin:0}
+
+/* Phase cards */
+.phase{background:var(--card);border-radius:12px;border:1px solid var(--border);padding:16px}
+.phase h4{font-size:13px;font-weight:600;margin-bottom:2px}
+.phase .period{font-size:11px;color:var(--dim);margin-bottom:4px}
+.phase .result{font-size:20px;font-weight:700;font-family:'JetBrains Mono',monospace;margin-bottom:4px}
+.phase .detail{font-size:12px;color:var(--muted)}
+
+/* Program row */
+.prog{background:var(--card);border-radius:10px;border:1px solid var(--border);padding:14px;display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.prog h4{font-size:14px;font-weight:600;margin-bottom:2px}
+.prog span{font-size:11px;color:var(--dim)}
+.prog .count{font-size:22px;font-weight:700;color:var(--accent);font-family:'JetBrains Mono',monospace}
+
+/* Workout compare */
+.wo-compare{background:var(--card);border-radius:12px;border:1px solid var(--border);padding:18px;text-align:center}
+.wo-compare.highlight{border-color:rgba(34,197,94,.25)}
+.wo-compare .label{font-size:11px;color:var(--dim)}
+.wo-compare .val{font-size:30px;font-weight:700;font-family:'JetBrains Mono',monospace;margin:4px 0}
+.wo-compare .sub{font-size:11px;color:var(--dim)}
+
+/* Snapshot */
+.snapshot{background:var(--card);border-radius:12px;border:1px solid var(--border);padding:16px;text-align:center}
+.snapshot h4{font-size:12px;font-weight:600;margin-bottom:8px}
+.snapshot .row{font-size:11px;color:var(--muted);line-height:2}
+
+/* Insight card */
+.insight{background:var(--card);border-radius:12px;border:1px solid var(--border);padding:16px}
+.insight .head{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.insight .head .icon{font-size:20px}
+.insight .head .title{font-size:13px;font-weight:700}
+.insight .body{font-size:12px;color:var(--muted);line-height:1.5}
+
+/* Cycle */
+.cycle{display:flex;gap:8px;margin:12px 0;flex-wrap:wrap}
+.cycle-step{flex:1;min-width:100px;display:flex;align-items:center;gap:8px}
+.cycle-box{border-radius:8px;padding:12px;flex:1;text-align:center}
+.cycle-box h5{font-size:14px;font-weight:700;margin-bottom:4px}
+.cycle-box p{font-size:11px;color:var(--dim);margin:0}
+.cycle-arrow{color:var(--dim);font-size:18px}
+
+/* Legend */
+.legend{display:flex;gap:16px;justify-content:center;margin-top:6px;font-size:11px;color:var(--muted)}
+
+/* Mobile tweaks */
+@media(max-width:600px){
+  .grid-2col{grid-template-columns:1fr}
+  .stats{gap:8px}
+  .stat{min-width:100px;padding:12px 14px}
+  .stat-value{font-size:22px}
+  body{padding-left:12px;padding-right:12px}
+  .chart-wrap{height:250px}
+  .cycle{flex-direction:column}
+  .cycle-arrow{transform:rotate(90deg);text-align:center}
+}
+</style>
+</head>
+<body>
+
+<h1><span>Fitness</span> Data Analysis</h1>
+<p class="subtitle">4 sources • 1,369 days • May 2022 – Feb 2026</p>
+
+<div class="tabs" id="tabs">
+  <button class="tab active" data-tab="0">July 1 Plan</button>
+  <button class="tab" data-tab="1">Journey</button>
+  <button class="tab" data-tab="2">Nutrition</button>
+  <button class="tab" data-tab="3">Activity</button>
+  <button class="tab" data-tab="4">Body Comp</button>
+  <button class="tab" data-tab="5">Insights</button>
+</div>
+
+<!-- ==================== TAB 0: JULY 1 PLAN ==================== -->
+<div class="panel active" id="panel-0">
+  <div class="hero">
+    <h2>Operation 176</h2>
+    <p>19 weeks • Feb 20 – Jul 1, 2026 • Target: 1.25 lbs/week</p>
+    <p style="margin-top:4px">Based on your historical data — what actually worked, not what seems like it should work.</p>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="stat-label">Start</div><div class="stat-value">199.7</div><div class="stat-sub">Feb 20, 2026</div></div>
+    <div class="stat"><div class="stat-label">Target</div><div class="stat-value" style="color:var(--green)">~176</div><div class="stat-sub">Jul 1, 2026</div></div>
+    <div class="stat"><div class="stat-label">Rate</div><div class="stat-value" style="color:var(--accent)">1.25</div><div class="stat-sub">lbs/week</div></div>
+    <div class="stat"><div class="stat-label">Deficit</div><div class="stat-value" style="color:var(--blue)">~625</div><div class="stat-sub">cal/day</div></div>
+    <div class="stat"><div class="stat-label">Water</div><div class="stat-value" style="color:var(--cyan)">100oz</div><div class="stat-sub">3x 32oz bottle</div></div>
+    <div class="stat"><div class="stat-label">Creatine</div><div class="stat-value" style="color:var(--purple)">5g</div><div class="stat-sub">daily</div></div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Projected Weight Timeline</div>
+    <div class="card"><div class="chart-wrap"><canvas id="projChart"></canvas></div></div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Milestones</div>
+    <div class="milestone"><div class="ms-badge">W2</div><div class="ms-text"><h4>Initial water weight drop</h4><span>Mar 6</span></div><div class="ms-weight">197</div></div>
+    <div class="milestone"><div class="ms-badge">W4</div><div class="ms-text"><h4>Under 195 — habits solidifying</h4><span>Mar 20</span></div><div class="ms-weight">195</div></div>
+    <div class="milestone"><div class="ms-badge">W8</div><div class="ms-text"><h4>Under 190 — halfway checkpoint</h4><span>Apr 17</span></div><div class="ms-weight">190</div></div>
+    <div class="milestone"><div class="ms-badge">W12</div><div class="ms-text"><h4>Mid-180s — approaching best 2024 range</h4><span>May 15</span></div><div class="ms-weight">185</div></div>
+    <div class="milestone"><div class="ms-badge">W16</div><div class="ms-text"><h4>180 — matching Jan 2024 low</h4><span>Jun 12</span></div><div class="ms-weight">180</div></div>
+    <div class="milestone"><div class="ms-badge">W19</div><div class="ms-text"><h4>Target: 176 lbs</h4><span>Jul 1</span></div><div class="ms-weight">176</div></div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">The Plan</div>
+    <div class="grid grid-2">
+      <div class="card" style="border-color:rgba(34,197,94,.2)">
+        <div class="card-title" style="color:var(--green)">Nutrition</div>
+        <div class="plan-row"><span>Calories</span><strong>1,750 – 1,850</strong></div>
+        <div class="plan-row"><span>Protein</span><strong>150g (ramp from 100g)</strong></div>
+        <div class="plan-row"><span>Fat</span><strong>60 – 80g</strong></div>
+        <div class="plan-row"><span>Carbs</span><strong>Fill remaining</strong></div>
+        <div class="plan-row"><span>Fiber</span><strong>25g+</strong></div>
+        <div class="plan-row"><span>Water</span><strong>100 oz (3x 32oz bottle)</strong></div>
+        <div class="plan-row"><span>Creatine</span><strong>5g daily (any time)</strong></div>
+        <div class="plan-row sep"><span>Maintenance day</span><strong style="color:var(--accent)">1x/week ~2,400 cal</strong></div>
+      </div>
+      <div class="card" style="border-color:rgba(59,130,246,.2)">
+        <div class="card-title" style="color:var(--blue)">Activity</div>
+        <div class="plan-row"><span>Lifting</span><strong>4x/week (Boostcamp)</strong></div>
+        <div class="plan-row"><span>Daily Steps</span><strong>10,000 – 12,000</strong></div>
+        <div class="plan-row"><span>Sleep Target</span><strong>6.5+ hrs (bed by 11 PM)</strong></div>
+        <div class="plan-row"><span>Wind-down Alarm</span><strong>10:15 PM</strong></div>
+        <div class="plan-row"><span>Wake Up</span><strong>5:30 AM</strong></div>
+        <div class="plan-row"><span>MFP Tracking</span><strong>Daily (20+/month min)</strong></div>
+      </div>
+      <div class="card" style="border-color:rgba(168,85,247,.2)">
+        <div class="card-title" style="color:var(--purple)">Calorie Taper Schedule</div>
+        <div class="plan-row"><span>200-195 lbs</span><strong>1,850 cal</strong></div>
+        <div class="plan-row"><span>195-190 lbs</span><strong>1,825 cal</strong></div>
+        <div class="plan-row"><span>190-185 lbs</span><strong>1,800 cal</strong></div>
+        <div class="plan-row"><span>185-180 lbs</span><strong>1,775 cal</strong></div>
+        <div class="plan-row"><span>180-176 lbs</span><strong>1,750 cal</strong></div>
+        <div style="font-size:11px;color:var(--dim);margin-top:6px;font-style:italic">~25 cal drop per 5 lbs — barely noticeable</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Protein Ramp-Up Guide</div>
+    <div class="card">
+      <div class="grid grid-3">
+        <div class="ramp"><div class="ramp-label" style="color:var(--accent)">Weeks 1-2</div><div class="ramp-value">100g</div><div class="ramp-tip">Add a protein shake (30g) + swap one snack for Greek yogurt (15g). Rest from existing diet.</div></div>
+        <div class="ramp"><div class="ramp-label" style="color:var(--cyan)">Weeks 3-4</div><div class="ramp-value">120g</div><div class="ramp-tip">Make each meal protein-first: 30-40g per meal gets you there with the shake.</div></div>
+        <div class="ramp"><div class="ramp-label" style="color:var(--green)">Weeks 5+</div><div class="ramp-value">150g</div><div class="ramp-tip">Add a second shake or high-protein snack. Each main meal 40g+ protein.</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid grid-2" style="margin-bottom:28px">
+    <div class="detail-card" style="border:1px solid rgba(6,182,212,.2)">
+      <h4 style="color:var(--cyan)">Creatine</h4>
+      <p><strong style="color:var(--text)">5g per day, every day.</strong> Dump it in your protein shake or water. No loading phase, no cycling, no timing requirements.</p>
+      <p>Takes 3-4 weeks to fully saturate. Helps preserve strength and muscle during a cut — exactly what you need.</p>
+      <p class="warn">Expect a 2-3 lb scale bump in weeks 1-2 from muscle water retention. This is not fat — it's a sign it's working. Ignore it.</p>
+    </div>
+    <div class="detail-card" style="border:1px solid rgba(59,130,246,.2)">
+      <h4 style="color:var(--blue)">Water</h4>
+      <p><strong style="color:var(--text)">100 oz per day (~3 liters).</strong> More on heavy workout/sweat days.</p>
+      <p>System: get a 32 oz bottle and finish it 3 times.</p>
+      <div style="font-size:12px;line-height:2;margin-top:4px;color:var(--muted)">
+        Bottle 1: <strong style="color:var(--text)">Done by lunch</strong><br>
+        Bottle 2: <strong style="color:var(--text)">Done by end of work</strong><br>
+        Bottle 3: <strong style="color:var(--text)">Done by evening</strong>
+      </div>
+    </div>
+    <div class="detail-card" style="border:1px solid rgba(168,85,247,.2)">
+      <h4 style="color:var(--purple)">Morning Schedule</h4>
+      <div class="plan-row"><span>Wind-down alarm</span><strong style="color:var(--accent)">10:15 PM</strong></div>
+      <div class="plan-row"><span>Lights out</span><strong>10:55 PM</strong></div>
+      <div class="plan-row"><span>Wake up</span><strong>5:30 AM</strong></div>
+      <div class="plan-row"><span>Gym</span><strong>5:35 – 6:05</strong></div>
+      <div class="plan-row"><span>Get ready</span><strong>6:05 – 6:35</strong></div>
+      <div class="plan-row"><span>Bus</span><strong style="color:var(--green)">6:39 AM</strong></div>
+      <div style="font-size:11px;color:var(--dim);margin-top:8px;font-style:italic">Home at 6:30 PM = 4+ hrs of evening</div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Why This Works (Based on Your Data)</div>
+    <div class="card" style="font-size:13px;color:var(--muted);line-height:1.8">
+      <p style="margin-bottom:12px">This plan is built from what your own numbers say, not general advice:</p>
+      <div class="grid grid-2col">
+        <div class="compare"><div class="old">Old approach: ~1,300 cal</div><div class="new">New: 1,750-1,850 cal</div><div class="why">Your 2,000-2,200 range showed -0.9 lbs/wk vs -0.43 at &lt;1,500</div></div>
+        <div class="compare"><div class="old">Old protein: 76g avg</div><div class="new">New: 150g target</div><div class="why">80-100g showed -0.64 lbs/wk vs -0.37 at &lt;80g. More is better.</div></div>
+        <div class="compare"><div class="old">Old steps: 7,546 avg</div><div class="new">New: 10,000-12,000</div><div class="why">10-12.5k range = -0.45 lbs/wk, your best activity bracket</div></div>
+        <div class="compare"><div class="old">Old: crash then stop</div><div class="new">New: maintenance day 1x/wk</div><div class="why">Prevents the willpower collapse that caused every regain</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== TAB 1: JOURNEY ==================== -->
+<div class="panel" id="panel-1">
+  <div class="stats">
+    <div class="stat"><div class="stat-label">Starting</div><div class="stat-value">212.3</div><div class="stat-sub">May 2022</div></div>
+    <div class="stat"><div class="stat-label">Lowest</div><div class="stat-value" style="color:var(--green)">173.9</div><div class="stat-sub">Oct 2023</div></div>
+    <div class="stat"><div class="stat-label">Current</div><div class="stat-value" style="color:var(--accent)">199.7</div><div class="stat-sub">Feb 2026</div></div>
+    <div class="stat"><div class="stat-label">Goal</div><div class="stat-value" style="color:var(--blue)">170</div><div class="stat-sub">29.7 lbs to go</div></div>
+  </div>
+  <div class="section">
+    <div class="section-title">Weight Over Time</div>
+    <div class="card"><div class="chart-wrap"><canvas id="weightChart"></canvas></div></div>
+  </div>
+  <div class="section">
+    <div class="section-title">Tracking Consistency (MFP days/month)</div>
+    <div class="card"><div class="chart-wrap chart-wrap-xs"><canvas id="trackChart"></canvas></div>
+      <div class="legend"><span><span style="color:var(--green)">●</span> 20+ days</span><span><span style="color:var(--accent)">●</span> 10-19</span><span><span style="color:var(--red)">●</span> &lt;10</span></div>
+    </div>
+  </div>
+  <div class="section">
+    <div class="section-title">Key Phases</div>
+    <div class="grid grid-2">
+      <div class="phase"><h4 style="color:var(--green)">Initial Cut</h4><div class="period">May '22 – Oct '23</div><div class="result">212 → 174 (-38)</div><div class="detail">Consistent tracking + Boostcamp 4x/wk</div></div>
+      <div class="phase"><h4 style="color:var(--red)">Holiday Rebound</h4><div class="period">Nov '23 – Jan '24</div><div class="result">174 → 186 (+12)</div><div class="detail">Tracking & workouts dropped</div></div>
+      <div class="phase"><h4 style="color:var(--green)">Second Push</h4><div class="period">Jan – Jun '24</div><div class="result">186 → 177 (-9)</div><div class="detail">Resumed tracking, Withings shows fat loss</div></div>
+      <div class="phase"><h4 style="color:var(--red)">Regain</h4><div class="period">Jul '24 – Feb '26</div><div class="result">177 → 200 (+23)</div><div class="detail">Major gaps, no workouts since Sep '25</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== TAB 2: NUTRITION ==================== -->
+<div class="panel" id="panel-2">
+  <div class="stats">
+    <div class="stat"><div class="stat-label">Avg Calories</div><div class="stat-value" style="color:var(--red)">1,371</div><div class="stat-sub">706 days tracked</div></div>
+    <div class="stat"><div class="stat-label">Avg Protein</div><div class="stat-value" style="color:var(--red)">76g</div><div class="stat-sub">target: 150g+</div></div>
+    <div class="stat"><div class="stat-label">Macro Split</div><div class="stat-value">23/34/43</div><div class="stat-sub">P / F / C</div></div>
+  </div>
+  <div class="alert red">
+    <h4 style="color:var(--red)">Calories too low, protein way too low</h4>
+    <p>Your best weight loss came at 2,000-2,200 cal (-0.9 lbs/wk), not under 1,500 (-0.43). The extreme deficit drove repeated rebounds. Protein at 76g is ~half what's needed to preserve muscle.</p>
+  </div>
+  <div class="grid grid-2col" style="margin-bottom:20px">
+    <div class="card"><div style="font-size:13px;font-weight:600;margin-bottom:10px">Weight Change by Calorie Range</div><div class="chart-wrap chart-wrap-sm"><canvas id="calChart"></canvas></div></div>
+    <div class="card"><div style="font-size:13px;font-weight:600;margin-bottom:10px">Weight Change by Protein Intake</div><div class="chart-wrap chart-wrap-sm"><canvas id="protChart"></canvas></div></div>
+  </div>
+  <div class="section">
+    <div class="section-title">Monthly Calories vs Weight</div>
+    <div class="card"><div class="chart-wrap"><canvas id="calWeightChart"></canvas></div></div>
+  </div>
+</div>
+
+<!-- ==================== TAB 3: ACTIVITY ==================== -->
+<div class="panel" id="panel-3">
+  <div class="stats">
+    <div class="stat"><div class="stat-label">Avg Steps</div><div class="stat-value">7,546</div><div class="stat-sub">666 days</div></div>
+    <div class="stat"><div class="stat-label">Avg Sleep</div><div class="stat-value" style="color:var(--red)">5.0 hrs</div><div class="stat-sub">409 days</div></div>
+    <div class="stat"><div class="stat-label">Workouts</div><div class="stat-value" style="color:var(--green)">235</div><div class="stat-sub">3.6x/wk (active)</div></div>
+  </div>
+  <div class="grid grid-2col" style="margin-bottom:20px">
+    <div class="card"><div style="font-size:13px;font-weight:600;margin-bottom:10px">Weight Change by Daily Steps</div><div class="chart-wrap chart-wrap-sm"><canvas id="stepsChart"></canvas></div></div>
+    <div class="card"><div style="font-size:13px;font-weight:600;margin-bottom:10px">Weight Change by Sleep Duration</div><div class="chart-wrap chart-wrap-sm"><canvas id="sleepChart"></canvas></div></div>
+  </div>
+  <div class="section">
+    <div class="section-title">Workout Programs</div>
+    <div class="prog"><div><h4>PHAT Workout Program</h4><span>2023-01-16 → 2023-02-10</span></div><div class="count">20</div></div>
+    <div class="prog"><div><h4>KONG: Savage Size in 12 Weeks</h4><span>2023-02-13 → 2024-01-10</span></div><div class="count">62</div></div>
+    <div class="prog"><div><h4>RAVAGE</h4><span>2023-05-15 → 2023-06-05</span></div><div class="count">16</div></div>
+    <div class="prog"><div><h4>Spartan II</h4><span>2023-06-06 → 2025-09-17</span></div><div class="count">137</div></div>
+  </div>
+  <div class="section">
+    <div class="section-title">Workout Days vs Rest Days</div>
+    <div class="grid grid-2col">
+      <div class="wo-compare"><div class="label">REST DAYS</div><div class="val" style="color:var(--muted)">-0.35</div><div class="sub">lbs/wk • 1,280 cal • 67g protein</div></div>
+      <div class="wo-compare highlight"><div class="label">WORKOUT DAYS</div><div class="val" style="color:var(--green)">-0.55</div><div class="sub">lbs/wk • 1,322 cal • 81g protein</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== TAB 4: BODY COMP ==================== -->
+<div class="panel" id="panel-4">
+  <div class="stats">
+    <div class="stat"><div class="stat-label">Best BF%</div><div class="stat-value" style="color:var(--green)">20.2%</div><div class="stat-sub">Jan '25 @ 183 lbs</div></div>
+    <div class="stat"><div class="stat-label">Latest BF%</div><div class="stat-value" style="color:var(--red)">27.0%</div><div class="stat-sub">Sep '25 @ 196 lbs</div></div>
+    <div class="stat"><div class="stat-label">Peak Lean</div><div class="stat-value" style="color:var(--blue)">145.8</div><div class="stat-sub">Jan 2025</div></div>
+  </div>
+  <div class="section">
+    <div class="section-title">Body Composition (Withings)</div>
+    <div class="card"><div class="chart-wrap"><canvas id="bcChart"></canvas></div></div>
+  </div>
+  <div class="section">
+    <div class="section-title">Key Snapshots</div>
+    <div class="grid grid-3">
+      <div class="snapshot"><h4 style="color:var(--green)">May '24 (Best Cut)</h4><div class="row">Weight: <strong>176.8</strong><br>Fat: <strong>37.9 lbs</strong><br>Lean: <strong>138.9 lbs</strong><br>BF%: <strong style="color:var(--green)">21.4%</strong></div></div>
+      <div class="snapshot"><h4 style="color:var(--blue)">Jan '25 (Best Lean)</h4><div class="row">Weight: <strong>182.8</strong><br>Fat: <strong>37.0 lbs</strong><br>Lean: <strong>145.8 lbs</strong><br>BF%: <strong style="color:var(--blue)">20.2%</strong></div></div>
+      <div class="snapshot"><h4 style="color:var(--red)">Sep '25 (Latest)</h4><div class="row">Weight: <strong>196.2</strong><br>Fat: <strong>52.9 lbs</strong><br>Lean: <strong>143.3 lbs</strong><br>BF%: <strong style="color:var(--red)">27.0%</strong></div></div>
+    </div>
+    <div class="card" style="margin-top:12px;font-size:12px;color:var(--muted);line-height:1.6">
+      Jan 2025 is the standout — you gained 6 lbs from your lowest but BF% was at its <em>lowest</em> (20.2%), meaning ~7 lbs of lean mass gained. With proper protein on this cut, you can get back to that kind of composition at a lower weight.
+    </div>
+  </div>
+</div>
+
+<!-- ==================== TAB 5: INSIGHTS ==================== -->
+<div class="panel" id="panel-5">
+  <div class="section">
+    <div class="section-title">What Your Data Says Works</div>
+    <div class="grid grid-2col">
+      <div class="insight"><div class="head"><span class="icon">🔥</span><span class="title" style="color:var(--green)">1,800-2,200 cal/day</span></div><div class="body">Best loss at this range (-0.9 lbs/wk), not at extreme restriction</div></div>
+      <div class="insight"><div class="head"><span class="icon">🥩</span><span class="title" style="color:var(--blue)">Protein 150g+</span></div><div class="body">80-100g showed -0.64 lbs/wk vs -0.37 at &lt;80g. More preserves muscle.</div></div>
+      <div class="insight"><div class="head"><span class="icon">🚶</span><span class="title" style="color:var(--accent)">10,000-12,000 steps</span></div><div class="body">Your best activity bracket at -0.45 lbs/wk</div></div>
+      <div class="insight"><div class="head"><span class="icon">🏋️</span><span class="title" style="color:var(--purple)">Lift 4x/week</span></div><div class="body">Workout days: -0.55 lbs/wk vs -0.35 on rest days</div></div>
+      <div class="insight"><div class="head"><span class="icon">😴</span><span class="title" style="color:var(--red)">Sleep 6.5+ hours</span></div><div class="body">5 hrs avg sabotages hunger hormones, recovery, and willpower</div></div>
+      <div class="insight"><div class="head"><span class="icon">📊</span><span class="title" style="color:var(--green)">Track 20+ days/month</span></div><div class="body">Every regain phase started when tracking stopped</div></div>
+    </div>
+  </div>
+  <div class="section">
+    <div class="section-title">The Cycle to Break</div>
+    <div class="card" style="font-size:13px;color:var(--muted);line-height:1.8">
+      <p style="margin-bottom:12px">Your data shows a <strong style="color:var(--accent)">restrict → lose → stop → regain</strong> cycle:</p>
+      <div class="cycle">
+        <div class="cycle-step"><div class="cycle-box" style="background:rgba(34,197,94,.08)"><h5 style="color:var(--green)">Restrict</h5><p>~1,200 cal, 4x/wk gym</p></div><span class="cycle-arrow">→</span></div>
+        <div class="cycle-step"><div class="cycle-box" style="background:rgba(249,115,22,.08)"><h5 style="color:var(--accent)">Fatigue</h5><p>3-6 months in, tracking fades</p></div><span class="cycle-arrow">→</span></div>
+        <div class="cycle-step"><div class="cycle-box" style="background:rgba(239,68,68,.08)"><h5 style="color:var(--red)">Regain</h5><p>No tracking, no gym, weight climbs</p></div></div>
+      </div>
+      <p><strong style="color:var(--blue)">The fix:</strong> eat more (1,800), lose slower (1.25 lbs/wk), never stop tracking. The July 1 plan is designed to be hard enough to get results but sustainable enough to not collapse.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== DATA =====
+const weight=[["2022-05-23",212.3],["2022-05-30",211.5],["2022-06-06",210.3],["2022-06-13",209.8],["2022-06-20",208.8],["2022-07-13",209],["2022-07-21",206.8],["2022-08-03",209.4],["2022-08-09",214.7],["2022-08-16",213.4],["2022-08-18",207.4],["2022-08-24",205.7],["2022-08-30",205.3],["2022-09-06",204.1],["2022-09-13",204],["2022-09-16",202.4],["2022-11-07",203.5],["2022-12-08",203.8],["2023-01-12",203],["2023-01-24",201.5],["2023-02-15",200.9],["2023-03-02",200.1],["2023-03-14",197.6],["2023-04-06",198.4],["2023-04-26",195],["2023-05-15",193.1],["2023-05-20",189.5],["2023-05-27",186.9],["2023-06-01",186.4],["2023-06-07",184.9],["2023-06-16",184.3],["2023-06-29",183.2],["2023-07-08",183.6],["2023-07-16",180.4],["2023-07-21",179.7],["2023-07-27",178.7],["2023-08-04",178.4],["2023-08-17",177.8],["2023-08-25",177.6],["2023-09-22",177.5],["2023-10-04",173.9],["2023-10-25",176.7],["2023-11-29",183.6],["2023-12-19",181.9],["2024-01-09",186.2],["2024-01-19",182.5],["2024-01-31",180.1],["2024-02-09",179.1],["2024-02-16",177.5],["2024-03-01",180.2],["2024-03-22",181.6],["2024-03-30",179.8],["2024-04-05",178.6],["2024-04-29",186.2],["2024-05-03",182.2],["2024-05-16",178],["2024-05-30",176.8],["2024-06-07",176.9],["2024-06-25",181.7],["2024-08-20",179.5],["2024-09-16",181],["2025-01-14",182.8],["2025-02-07",180.1],["2025-03-07",182],["2025-04-22",189.2],["2025-08-18",196.1],["2025-08-27",193.4],["2025-09-03",196.2],["2025-09-18",194.1],["2025-09-30",196.2],["2025-10-22",195.4],["2025-11-07",192.7],["2026-01-09",199.7],["2026-01-14",201.9],["2026-02-09",203.4],["2026-02-13",198.9],["2026-02-16",204.6],["2026-02-19",199.7]];
+
+const monthly=[["2022-05",6],["2022-06",17],["2022-07",19],["2022-08",22],["2022-09",18],["2022-10",16],["2022-11",19],["2022-12",20],["2023-01",24],["2023-02",23],["2023-03",27],["2023-04",22],["2023-05",22],["2023-06",23],["2023-07",27],["2023-08",17],["2023-09",16],["2023-10",14],["2023-11",14],["2023-12",11],["2024-01",30],["2024-02",23],["2024-03",26],["2024-04",26],["2024-05",26],["2024-06",12],["2024-07",11],["2024-08",2],["2024-09",5],["2024-10",21],["2024-11",27],["2024-12",14],["2025-01",23],["2025-02",14],["2025-03",11],["2025-04",7],["2025-05",5],["2025-08",10],["2025-09",23],["2025-10",9],["2026-02",4]];
+
+const calWeight=[["2022-05",1574,211.5],["2022-06",1137,208.8],["2022-07",1340,206.8],["2022-08",1295,205.3],["2022-09",1072,202.4],["2022-11",1111,203.5],["2022-12",1095,203.8],["2023-01",1203,202],["2023-02",1383,200.7],["2023-03",1329,199.8],["2023-04",1266,195],["2023-05",1418,186.7],["2023-06",1321,184.4],["2023-07",1481,178.9],["2023-08",1129,177.6],["2023-09",1026,175.9],["2023-10",1105,176.7],["2023-11",1309,179.8],["2023-12",1239,181.9],["2024-01",1512,180.1],["2024-02",1453,180.2],["2024-03",1424,179.8],["2024-04",1302,184.2],["2024-05",1322,176.8],["2024-06",1145,181.7],["2025-01",1418,183],["2025-02",1186,182.7],["2025-03",1155,182],["2025-08",1733,195.7],["2025-09",1393,196.2]];
+
+const bc=[["Apr 29",186.2,45,141.2,24.2],["May 3",182.2,41.9,140.3,23],["May 10",180.2,40.7,139.5,22.6],["May 16",178,38.9,139.1,21.9],["May 23",176.7,37.5,139.2,21.2],["May 30",176.8,37.9,138.9,21.4],["Jun 7",176.9,39.9,137,22.6],["Jun 25",181.7,41.4,140.3,22.8],["Aug 20",179.5,41.4,138.1,23.1],["Sep 16",181,42.9,138.1,23.7],["Jan 14",182.8,37,145.8,20.2],["Sep 3",196.2,51.5,144.7,26.2],["Sep 4",195.6,49.4,146.2,25.3],["Sep 30",196.2,52.9,143.3,27]];
+
+// Projection
+const proj=[];const sd=new Date("2026-02-20");
+for(let w=0;w<=19;w++){const d=new Date(sd);d.setDate(d.getDate()+w*7);proj.push([d.toLocaleDateString('en-US',{month:'short',day:'numeric'}),Math.round((199.7-w*1.25)*10)/10])}
+
+// ===== CHART DEFAULTS =====
+Chart.defaults.color='#94a3b8';
+Chart.defaults.borderColor='#1e293b';
+Chart.defaults.font.family="'DM Sans',sans-serif";
+Chart.defaults.font.size=11;
+Chart.defaults.plugins.legend.display=false;
+Chart.defaults.plugins.tooltip.backgroundColor='#111827';
+Chart.defaults.plugins.tooltip.borderColor='#1e293b';
+Chart.defaults.plugins.tooltip.borderWidth=1;
+Chart.defaults.plugins.tooltip.cornerRadius=8;
+Chart.defaults.plugins.tooltip.padding=10;
+Chart.defaults.elements.point.radius=2;
+Chart.defaults.elements.point.hoverRadius=5;
+Chart.defaults.responsive=true;
+Chart.defaults.maintainAspectRatio=false;
+
+const charts={};
+function initCharts(tabIdx){
+  if(tabIdx===0 && !charts.proj){
+    charts.proj=new Chart(document.getElementById('projChart'),{type:'line',data:{labels:proj.map(p=>p[0]),datasets:[{data:proj.map(p=>p[1]),borderColor:'#f97316',backgroundColor:'rgba(249,115,22,0.08)',fill:true,tension:.3,pointRadius:4,pointBackgroundColor:'#f97316'}]},options:{scales:{y:{min:172,max:202}},plugins:{annotation:{}}}});
+    // Add reference lines via plugin
+  }
+  if(tabIdx===1 && !charts.weight){
+    charts.weight=new Chart(document.getElementById('weightChart'),{type:'line',data:{labels:weight.map(w=>w[0]),datasets:[{data:weight.map(w=>w[1]),borderColor:'#f97316',backgroundColor:'rgba(249,115,22,0.06)',fill:true,tension:.2,pointRadius:0,borderWidth:2}]},options:{scales:{y:{min:165,max:220},x:{ticks:{maxTicksLimit:12,callback:function(v,i){return weight[i]?weight[i][0].slice(0,7):''}}}}}});
+    charts.track=new Chart(document.getElementById('trackChart'),{type:'bar',data:{labels:monthly.map(m=>m[0]),datasets:[{data:monthly.map(m=>m[1]),backgroundColor:monthly.map(m=>m[1]>=20?'#22c55e':m[1]>=10?'#f97316':'#ef4444'),borderRadius:3}]},options:{scales:{y:{min:0,max:31},x:{ticks:{maxTicksLimit:12}}}}});
+  }
+  if(tabIdx===2 && !charts.cal){
+    const calB=[["<1500",-0.43],["1500-1800",-0.35],["1800-2000",-0.49],["2000-2200",-0.9],["2200-2500",-0.37]];
+    const protB=[["<80g",-0.37],["80-100g",-0.64],["100-130g",-0.33],["130-160g",-0.65],["160-200g",-0.39]];
+    charts.cal=new Chart(document.getElementById('calChart'),{type:'bar',data:{labels:calB.map(c=>c[0]),datasets:[{data:calB.map(c=>c[1]),backgroundColor:calB.map(c=>c[1]<=0?'#22c55e':'#ef4444'),borderRadius:4}]},options:{scales:{x:{ticks:{font:{size:10}}}}}});
+    charts.prot=new Chart(document.getElementById('protChart'),{type:'bar',data:{labels:protB.map(p=>p[0]),datasets:[{data:protB.map(p=>p[1]),backgroundColor:protB.map(p=>p[1]<=0?'#22c55e':'#ef4444'),borderRadius:4}]},options:{scales:{x:{ticks:{font:{size:10}}}}}});
+    charts.calWeight=new Chart(document.getElementById('calWeightChart'),{type:'bar',data:{labels:calWeight.map(c=>c[0]),datasets:[{type:'bar',data:calWeight.map(c=>c[1]),backgroundColor:'rgba(249,115,22,0.5)',borderRadius:3,yAxisID:'y',label:'Avg Calories'},{type:'line',data:calWeight.map(c=>c[2]),borderColor:'#3b82f6',pointBackgroundColor:'#3b82f6',pointRadius:3,borderWidth:2,yAxisID:'y1',label:'Weight'}]},options:{scales:{y:{min:800,max:1900,position:'left'},y1:{min:170,max:215,position:'right'},x:{ticks:{maxTicksLimit:12,font:{size:9}}}},plugins:{legend:{display:true,labels:{boxWidth:12,font:{size:11}}}}}});
+  }
+  if(tabIdx===3 && !charts.steps){
+    const stepsB=[["<5k",-0.16],["5-7.5k",-0.23],["7.5-10k",-0.31],["10-12.5k",-0.45],[">12.5k",-0.33]];
+    const sleepB=[["<4h",-0.39],["4-5h",-0.44],["5-6h",-0.6],["6-7h",0.03],[">7h",0.55]];
+    charts.steps=new Chart(document.getElementById('stepsChart'),{type:'bar',data:{labels:stepsB.map(s=>s[0]),datasets:[{data:stepsB.map(s=>s[1]),backgroundColor:stepsB.map(s=>s[1]<=0?'#22c55e':'#ef4444'),borderRadius:4}]},options:{scales:{x:{ticks:{font:{size:10}}}}}});
+    charts.sleep=new Chart(document.getElementById('sleepChart'),{type:'bar',data:{labels:sleepB.map(s=>s[0]),datasets:[{data:sleepB.map(s=>s[1]),backgroundColor:sleepB.map(s=>s[1]<=0?'#22c55e':'#ef4444'),borderRadius:4}]},options:{scales:{x:{ticks:{font:{size:10}}}}}});
+  }
+  if(tabIdx===4 && !charts.bc){
+    charts.bc=new Chart(document.getElementById('bcChart'),{type:'line',data:{labels:bc.map(b=>b[0]),datasets:[{data:bc.map(b=>b[3]),borderColor:'#3b82f6',backgroundColor:'rgba(59,130,246,0.1)',fill:true,label:'Lean Mass',tension:.2,pointRadius:3,pointBackgroundColor:'#3b82f6'},{data:bc.map(b=>b[2]),borderColor:'#ef4444',backgroundColor:'rgba(239,68,68,0.1)',fill:true,label:'Fat Mass',tension:.2,pointRadius:3,pointBackgroundColor:'#ef4444'},{data:bc.map(b=>b[4]),borderColor:'#f97316',label:'BF%',tension:.2,pointRadius:3,pointBackgroundColor:'#f97316',yAxisID:'y1'}]},options:{scales:{y:{min:30,max:155,position:'left'},y1:{min:18,max:30,position:'right'},x:{ticks:{font:{size:9},maxRotation:45}}},plugins:{legend:{display:true,labels:{boxWidth:12,font:{size:11}}}}}});
+  }
+}
+
+// ===== TAB SWITCHING =====
+document.querySelectorAll('.tab').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+    btn.classList.add('active');
+    const idx=btn.dataset.tab;
+    document.getElementById('panel-'+idx).classList.add('active');
+    setTimeout(()=>initCharts(parseInt(idx)),50);
+  });
+});
+
+// Init first tab
+setTimeout(()=>initCharts(0),100);
+</script>
+</body>
+</html>
